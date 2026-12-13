@@ -36,6 +36,338 @@ perl extract_sig_fm.pl > Sig_family.txt
 # 3. 再调整一下格式
 # (base) kangjingliang@KangdeMBP-2 二 11 10 2026 11:44:04 ~/Documents/2026/鲳鲹进化/Gene_family
 perl transform_sig.pl Sig_family.txt > Sig_family_transform.txt
+
+# 有两种可能：1. 扁平的发生变化，从非扁平到扁平；2. 非扁平的发生变化，从扁平到非扁平
+# 4. FG1 vs. node58; FG2 vs. node38; FG3 vs. node44
+# FG1:
+# 高扁平组(Toxotes jaculatrix:26);
+# 明显非高扁平组(Sphyraena novaehollandiae:23; Sphyraena barracuda:24; Xiphias gladius:27);
+# (base) kangjingliang@KangdeMacBook-Pro-2 六 11 21 2026 22:40:34 ~/Documents/2026/鲳鲹进化/Gene_family
+perl Compare_Ancestor_node.pl --species "Toxotes_jaculatrix<26>,Sphyraena_novaehollandiae<23>,Sphyraena_barracuda<24>,Xiphias_gladius<27>" --node "<58>" > FG1_Ancestor_node58.txt
+
+# FG2:
+# 高扁平组(Trachinotus blochii:1; Trachinotus carolinus:2; Trachinotus anak:3; Trachinotus ovatus:4);
+# 明显非高扁平组(Remorina albescens:6; Echeneis naucrates:7);
+# (base) kangjingliang@KangdeMacBook-Pro-2 六 11 21 2026 22:40:34 ~/Documents/2026/鲳鲹进化/Gene_family
+perl Compare_Ancestor_node.pl --species "Trachinotus_blochii<1>,Trachinotus_carolinus<2>,Trachinotus_anak<3>,Trachinotus_ovatus<4>,Remorina_albescens<6>,Echeneis_naucrates<7>" --node "<38>" > FG2_Ancestor_node38.txt
+
+# FG3:
+# 高扁平组(Caranx heberi:15; Caranx ignobilis:16; Caranx sexfasciatus:17; Caranx crysos:18; Alectis indicus:19; Parastromateus niger:21);
+# 明显非高扁平组(Trachurus japonicus:8; Trachurus trachurus:9; Decapterus maruadsi:10; Decapterus macrosoma:11; Megalaspis cordyla:12; Elagatis bipinnulata:22);
+# (base) kangjingliang@KangdeMacBook-Pro-2 六 11 21 2026 22:40:34 ~/Documents/2026/鲳鲹进化/Gene_family
+perl Compare_Ancestor_node.pl --species "Caranx_heberi<15>,Caranx_ignobilis<16>,Caranx_sexfasciatus<17>,Caranx_crysos<18>,Alectis_indicus<19>,Parastromateus_niger<21>,Trachurus_japonicus<8>,Trachurus_trachurus<9>,Decapterus_maruadsi<10>,Decapterus_macrosoma<11>,Megalaspis_cordyla<12>,Elagatis_bipinnulata<22>" --node "<44>" > FG3_Ancestor_node44.txt
+
+# 5. 针对FG1和FG2
+# 基因家族满足以下条件任何一条，则为目标基因家族: 
+# Type1: 扁平都扩张，非扁平都收缩; 
+# Type2: 扁平都收缩，非扁平都扩张; 
+# Type3: 扁平和非扁平都扩张，扁平的最小值要比非扁平的最大值还要大3; 
+# Type4: 扁平和非扁平都扩张，非扁平的最小值要比扁平的最大值还要大3; 
+# Type5: 扁平和非扁平都收缩，扁平的最大值要比非扁平的最小值还要小3; 
+# Type6: 扁平和非扁平都收缩，非扁平的最大值要比扁平的最小值还要小3;
+# (base) kangjingliang@KangdeMacBook-Pro-2 三 11 25 2026 15:41:00 ~/Documents/2026/鲳鲹进化/Gene_family
+perl extract_target_gf_FG1_FG2.pl --matrix FG1_Ancestor_node58_anno.txt --flats "Toxotes_jaculatrix<26>" --nflats "Sphyraena_novaehollandiae<23>,Sphyraena_barracuda<24>,Xiphias_gladius<27>" > FG1_Ancestor_node58_anno_target.txt
+# FG1有22个目标基因家族，20个Type1，1个Type2，1个Type3
+
+
+perl extract_target_gf_FG1_FG2.pl --matrix FG2_Ancestor_node38_anno.txt --flats "Trachinotus_blochii<1>,Trachinotus_carolinus<2>,Trachinotus_anak<3>,Trachinotus_ovatus<4>" --nflats "Remorina_albescens<6>,Echeneis_naucrates<7>" > FG2_Ancestor_node38_anno_target.txt
+# FG2有18个目标基因家族，15个Type1，2个Type2，1个Type4
+
+# 6. 针对FG3
+# 基因家族满足以下条件任何一条，则为目标基因家族: 
+# Type1: 扁平都扩张(至少4个物种)，非扁平都收缩(至少4个物种); 
+# Type2: 扁平都收缩(至少4个物种)，非扁平都扩张(至少4个物种); 
+# Type3: 扁平和非扁平都扩张(扁平和非扁平分别至少4个物种)，在这些目标物种中，扁平的最小值要比非扁平的最大值还要大3; 
+# Type4: 扁平和非扁平都扩张(扁平和非扁平分别至少4个物种)，在这些目标物种中，非扁平的最小值要比扁平的最大值还要大3; 
+# Type5: 扁平和非扁平都收缩(扁平和非扁平分别至少4个物种)，在这些目标物种中，扁平的最大值要比非扁平的最小值还要小3; 
+# Type6: 扁平和非扁平都收缩(扁平和非扁平分别至少4个物种)，在这些目标物种中，非扁平的最大值要比扁平的最小值还要小3;
+perl extract_target_gf_FG3.pl --matrix FG3_Ancestor_node44_anno.txt --flats "Caranx_heberi<15>,Caranx_ignobilis<16>,Caranx_sexfasciatus<17>,Caranx_crysos<18>,Alectis_indicus<19>,Parastromateus_niger<21>" --nflats "Trachurus_japonicus<8>,Trachurus_trachurus<9>,Decapterus_maruadsi<10>,Decapterus_macrosoma<11>,Megalaspis_cordyla<12>,Elagatis_bipinnulata<22>" > FG3_Ancestor_node44_anno_target.txt
+# FG3有12个目标基因家族，2个Type1，9个Type2，1个Type4
+```
+
+- **extract_target_gf_FG1_FG2.pl**
+```perl
+#!/usr/bin/perl
+use strict;
+use warnings;
+use List::Util qw(max min);
+use Getopt::Long;
+
+my ($matrix, $flats, $nflats, $help);
+
+my $opt = GetOptions(
+	'matrix=s'   => \$matrix,
+	'flats=s'    => \$flats,
+	'nflats=s'   => \$nflats,
+    'help|h'     => \$help
+);
+
+if (!$opt || !$flats || !$nflats || $help) {
+    print STDERR "\nExample usage:\n";
+    print STDERR "$0 --matrix FG1_Ancestor_node58_anno.txt --flats Species1,Species2 --nflats Species3,Species4\n\n";
+    print STDERR "Options:\n";
+    print STDERR "  --flats   Species name (repeatable)\n";
+    print STDERR "  --nflats  Species name (repeatable)\n";
+    print STDERR "  --help    Show this help message\n";
+    exit($help ? 0 : 1);
+}
+
+my @flats =split /\,/, $flats;
+my @nflats=split /\,/, $nflats;
+
+my @headers;
+my %hash;
+open MATR, $matrix or die "can not open $matrix:$!\n";
+while (<MATR>) {
+	chomp;
+	my @a=split /\t/;
+	if (/^FamilyID/) {
+		print "Type\t$_\n";
+		@headers=@a;
+	} else {
+		my ($flat_exp, $flat_con, $nflat_exp, $nflat_con)=(0, 0, 0, 0);
+		my (@flat_nbs, @nflat_nbs);
+		my ($flat_max, $flat_min, $nflat_max, $nflat_min);
+		for (my $i = 1; $i < @a; $i++) {
+			$hash{$a[0]}->{$headers[$i]}=$a[$i];
+		}
+
+		foreach my $spe (@flats) {
+			my $nb=$hash{$a[0]}->{$spe};
+			push @flat_nbs, $nb;
+			if ($nb > 0) {
+				$flat_exp++;
+			} elsif	($nb < 0) {
+				$flat_con++;
+			}
+		}
+
+		foreach my $spe (@nflats) {
+			my $nb=$hash{$a[0]}->{$spe};
+			push @nflat_nbs, $nb;
+			if ($nb > 0) {
+				$nflat_exp++;
+			} elsif	($nb < 0) {
+				$nflat_con++;
+			}
+		}
+
+		
+		($flat_max, $flat_min)=(max(@flat_nbs), min(@flat_nbs));
+		($nflat_max, $nflat_min)=(max(@nflat_nbs), min(@nflat_nbs));
+
+
+		if ($flat_exp==@flats && $nflat_con==@nflats) {
+			# 1. 扁平都扩张，非扁平都收缩
+			print "Type1\t$_\n";
+		} elsif ($flat_con==@flats && $nflat_exp==@nflats) {
+			# 2. 扁平都收缩，非扁平都扩张
+			print "Type2\t$_\n";
+		} elsif ($flat_exp==@flats && $nflat_exp==@nflats && $flat_min >= $nflat_max+3) {
+			# 3. 扁平和非扁平都扩张，扁平的最小值要比非扁平的最大值还要大3;
+			print "Type3\t$_\n";
+		} elsif	($flat_exp==@flats && $nflat_exp==@nflats && $nflat_min >= $flat_max+3) {
+			# 4. 扁平和非扁平都扩张，非扁平的最小值要比扁平的最大值还要大3;
+			print "Type4\t$_\n";
+		} elsif	($flat_con==@flats && $nflat_con==@nflats && $flat_max <= $nflat_min-3) {
+			# 5. 扁平和非扁平都收缩，扁平的最大值要比非扁平的最小值还要小3;
+			print "Type5\t$_\n";
+		} elsif	($flat_con==@flats && $nflat_con==@nflats && $nflat_max <= $flat_min-3) {
+			# 6. 扁平和非扁平都收缩，非扁平的最大值要比扁平的最小值还要小3;
+			print "Type6\t$_\n";
+		}
+	}
+}
+close MATR;
+```
+
+- **extract_target_gf_FG3.pl**
+```perl
+#!/usr/bin/perl
+use strict;
+use warnings;
+use List::Util qw(max min);
+use Getopt::Long;
+
+my ($matrix, $flats, $nflats, $help);
+
+my $opt = GetOptions(
+	'matrix=s'   => \$matrix,
+	'flats=s'    => \$flats,
+	'nflats=s'   => \$nflats,
+    'help|h'     => \$help
+);
+
+if (!$opt || !$flats || !$nflats || $help) {
+    print STDERR "\nExample usage:\n";
+    print STDERR "$0 --matrix FG1_Ancestor_node58_anno.txt --flats Species1,Species2 --nflats Species3,Species4\n\n";
+    print STDERR "Options:\n";
+    print STDERR "  --flats   Species name (repeatable)\n";
+    print STDERR "  --nflats  Species name (repeatable)\n";
+    print STDERR "  --help    Show this help message\n";
+    exit($help ? 0 : 1);
+}
+
+my @flats =split /\,/, $flats;
+my @nflats=split /\,/, $nflats;
+
+my @headers;
+my %hash;
+open MATR, $matrix or die "can not open $matrix:$!\n";
+while (<MATR>) {
+	chomp;
+	my @a=split /\t/;
+	if (/^FamilyID/) {
+		print "Type\t$_\n";
+		@headers=@a;
+	} else {
+		my ($flat_exp, $flat_con, $nflat_exp, $nflat_con)=(0, 0, 0, 0);
+		my (@flat_exp_nbs, @flat_con_nbs, @nflat_exp_nbs, @nflat_con_nbs);
+		my ($flat_exp_max, $flat_exp_min, $flat_con_max, $flat_con_min, $nflat_exp_max, $nflat_exp_min, $nflat_con_max, $nflat_con_min);
+		for (my $i = 1; $i < @a; $i++) {
+			$hash{$a[0]}->{$headers[$i]}=$a[$i];
+		}
+
+		foreach my $spe (@flats) {
+			my $nb=$hash{$a[0]}->{$spe};
+			#push @flat_nbs, $nb;
+			if ($nb > 0) {
+				$flat_exp++;
+			} elsif	($nb < 0) {
+				$flat_con++;
+			}
+		}
+
+		foreach my $spe (@nflats) {
+			my $nb=$hash{$a[0]}->{$spe};
+			#push @nflat_nbs, $nb;
+			if ($nb > 0) {
+				$nflat_exp++;
+			} elsif	($nb < 0) {
+				$nflat_con++;
+			}
+		}
+
+		foreach my $spe (@flats) {
+			my $nb=$hash{$a[0]}->{$spe};
+			#push @flat_nbs, $nb;
+			if ($nb > 0 && $flat_exp>=@flats-2) {
+				push @flat_exp_nbs, $nb;
+			} elsif	($nb < 0 && $flat_con>=@flats-2) {
+				push @flat_con_nbs, $nb;
+			}
+		}
+
+		foreach my $spe (@nflats) {
+			my $nb=$hash{$a[0]}->{$spe};
+			#push @nflat_nbs, $nb;
+			if ($nb > 0 && $nflat_exp>=@nflats-2) {
+				push @nflat_exp_nbs, $nb;
+			} elsif	($nb < 0 && $nflat_con>=@nflats-2) {
+				push @nflat_con_nbs, $nb;
+			}
+		}
+		
+		($flat_exp_max, $flat_exp_min)=(max(@flat_exp_nbs), min(@flat_exp_nbs));
+		($flat_con_max, $flat_con_min)=(max(@flat_con_nbs), min(@flat_con_nbs));
+
+		($nflat_exp_max, $nflat_exp_min)=(max(@nflat_exp_nbs), min(@nflat_exp_nbs));
+		($nflat_con_max, $nflat_con_min)=(max(@nflat_con_nbs), min(@nflat_con_nbs));
+
+		if ($flat_exp>=@flats-2 && $nflat_con>=@nflats-2) {
+			# 1. 扁平都扩张，非扁平都收缩
+			print "Type1\t$_\n";
+		} elsif ($flat_con>=@flats-2 && $nflat_exp>=@nflats-2) {
+			# 2. 扁平都收缩，非扁平都扩张
+			print "Type2\t$_\n";
+		} elsif ($flat_exp>=@flats-2 && $nflat_exp>=@nflats-2 && $flat_exp_min >= $nflat_exp_max+3) {
+			# 3. 扁平和非扁平都扩张，扁平的最小值要比非扁平的最大值还要大3;
+			print "Type3\t$_\n";
+		} elsif	($flat_exp>=@flats-2 && $nflat_exp>=@nflats-2 && $nflat_exp_min >= $flat_exp_max+3) {
+			# 4. 扁平和非扁平都扩张，非扁平的最小值要比扁平的最大值还要大3;
+			print "Type4\t$_\n";
+		} elsif	($flat_con>=@flats-2 && $nflat_con>=@nflats-2 && $flat_con_max <= $nflat_con_min-3) {
+			# 5. 扁平和非扁平都收缩，扁平的最大值要比非扁平的最小值还要小3;
+			print "Type5\t$_\n";
+		} elsif	($flat_con>=@flats-2 && $nflat_con>=@nflats-2 && $nflat_con_max <= $flat_con_min-3) {
+			# 6. 扁平和非扁平都收缩，非扁平的最大值要比扁平的最小值还要小3;
+			print "Type6\t$_\n";
+		}
+	}
+}
+close MATR;
+```
+
+
+- **Compare_Ancestor_node.pl**
+```perl
+#!/usr/bin/perl
+use strict;
+use warnings;
+use Getopt::Long;
+
+my $spes; my $node; my $help;
+
+my $opt = GetOptions(
+	'species=s' => \$spes,
+    'node=s'     => \$node,
+    'help|h'     => \$help
+);
+
+if (!$opt || !$spes || !$node || $help) {
+    print STDERR "\nExample usage:\n";
+    print STDERR "$0 --species Species1,Species2 --node Ancestor\n\n";
+    print STDERR "Options:\n";
+    print STDERR "  --species   Species name (repeatable)\n";
+    print STDERR "  --node      Ancestral node name\n";
+    print STDERR "  --help      Show this help message\n";
+    exit($help ? 0 : 1);
+}
+
+my @spes=split /\,/, $spes;
+
+my @headers; my %hash;
+my $fami="Sig_family_transform.txt";
+open FAMI, $fami or die "can not open $fami:$!\n";
+while (<FAMI>) {
+	chomp;
+	my @a=split /\t/;
+	if (/^FamilyID/) {
+		@headers=@a;
+	} else {
+		for (my $i = 1; $i < @a; $i++) {
+			$hash{$a[0]}->{$headers[$i]}=$a[$i];
+		}
+	}
+}
+close FAMI;
+
+my $new_header="FamilyID\t";
+foreach my $spe (@spes) {
+	$new_header.=$spe."\t";
+}
+$new_header.=$node;
+print "$new_header\n";
+
+open FAMI, $fami or die "can not open $fami:$!\n";
+while (<FAMI>) {
+	chomp;
+	my @a=split /\t/;
+	if (/^FamilyID/) {
+		next;
+	} else {
+		my $info   =$a[0]."\t";
+		my $node_nb=$hash{$a[0]}->{$node};
+		foreach my $spe (@spes) {
+			my $nb1=$hash{$a[0]}->{$spe};
+			my $nb2=$nb1-$node_nb;
+			$info .=$nb2."\t";
+		}
+		$info.=$node_nb;
+		print "$info\n";
+	}
+}
+close FAMI;
 ```
 
 - **transform_sig.pl**
@@ -353,7 +685,7 @@ perl generate_nm_for_orth.pl
 conda activate eggnog
 cat ~/jlkang/Carangoidei_evolution/Revise/longest_pep/*.fas > all_species.protein.fas
 # emapper.py -i all_species.protein.fas --itype proteins -o fish_eggnog --cpu 100 --data_dir ~/yichengyu/eggnog_data/eggnog.db
-sbatch run_emapper.sh
+sbatch run_emapper.sh 
 # Submitted batch job 913800
 
 # 4.1 提取出每个基因的GO和KEGG注释，结果文件为Orthogroups_GOs.txt和Orthogroups_KEGG_pathways.txt
@@ -373,6 +705,11 @@ GO_enrichment.R
 less Orthogroups_KEGG_pathways.txt|grep 'map' > Orthogroups_KEGG_pathways.txt.1; mv Orthogroups_KEGG_pathways.txt.1 Orthogroups_KEGG_pathways.txt
 wget https://rest.kegg.jp/list/pathway?utm_source=chatgpt.com # 改名字为KEGG_Pathway_Name.txt
 KEGG_enrichment.R
+
+# 5. Enrichment analysis (GO, Biological Process)
+# 5.1 FG1
+# (base) kangjingliang@KangdeMacBook-Pro-2 三 11 25 2026 16:29:46 ~/Documents/2026/鲳鲹进化/Gene_family/FG1
+less FG1_Ancestor_node58_anno_target.txt|perl -alne 'next if $F[0] eq "Type";print $F[1]' > FG1_Ancestor_node58_id.txt
 ```
 
 **KEGG_enrichment.R**
@@ -1044,6 +1381,7 @@ my $orthogroup_count = 0;
 while (<$ORTH>) {
 
     chomp;
+    s/\r$//;
 
     next if /^Orthogroup/;
     next if /^\s*$/;
@@ -1284,6 +1622,7 @@ Type3:
 明显非高扁平组(Trachurus japonicus:8; Trachurus trachurus:9; Decapterus maruadsi:10; Decapterus macrosoma:11; Megalaspis cordyla:12; Elagatis bipinnulata:22);
 ```
 
+**Group A species have no copy for this family**
 **if Group B species have more than two species, only absent for once**
 **if Group B species have less two species, no absent allow**
 
@@ -1292,14 +1631,14 @@ Type3:
 # (base) shichuang001@login01 Mon Nov 09 2026 01:04:41 ~/jlkang/Carangoidei_evolution/Revise/longest_pep/OrthoFinder/Results_Nov03/Phylogeny/results_single_lambda
 # Type1: GroupA 0 gene copy number
 perl filter_gene_families.pl Base_count.tab 23,24,27 26 filtered_families_Toxotes_yes.tsv
-perl anno.pl filtered_families_Toxotes_yes.tsv > filtered_families_Toxotes_yes_anno.tsv
+perl anno.pl filtered_families_Toxotes_yes.tsv > filtered_families_Toxotes_yes_anno.tsv # 22个
 
 # Type2
 perl filter_gene_families.pl Base_count.tab 6,7 1,2,3,4 filtered_families_Trachinotus_yes.tsv
-perl anno.pl filtered_families_Trachinotus_yes.tsv > filtered_families_Trachinotus_yes_anno.tsv
+perl anno.pl filtered_families_Trachinotus_yes.tsv > filtered_families_Trachinotus_yes_anno.tsv # 133个
 
 # Type3
-perl filter_gene_families.pl Base_count.tab 8,9,10,11,12,22 15,16,17,18,19,21 filtered_families_Caranginae_yes.tsv # 0 number
+perl filter_gene_families.pl Base_count.tab 8,9,10,11,12,22 15,16,17,18,19,21 filtered_families_Caranginae_yes.tsv # 0个
 ```
 
 ### 2. 高扁平完全没有，而非扁平存在
@@ -1307,15 +1646,15 @@ perl filter_gene_families.pl Base_count.tab 8,9,10,11,12,22 15,16,17,18,19,21 fi
 # (base) shichuang001@login01 Mon Nov 09 2026 01:04:41 ~/jlkang/Carangoidei_evolution/Revise/longest_pep/OrthoFinder/Results_Nov03/Phylogeny/results_single_lambda
 # Type1
 perl filter_gene_families.pl Base_count.tab 26 23,24,27 filtered_families_Toxotes_no.tsv
-perl anno.pl filtered_families_Toxotes_no.tsv > filtered_families_Toxotes_no_anno.tsv
+perl anno.pl filtered_families_Toxotes_no.tsv > filtered_families_Toxotes_no_anno.tsv # 130个
 
 # Type2
 perl filter_gene_families.pl Base_count.tab 1,2,3,4 6,7 filtered_families_Trachinotus_no.tsv
-perl anno.pl filtered_families_Trachinotus_no.tsv > filtered_families_Trachinotus_no_anno.tsv
+perl anno.pl filtered_families_Trachinotus_no.tsv > filtered_families_Trachinotus_no_anno.tsv # 12个
 
 # Type3
 perl filter_gene_families.pl Base_count.tab 15,16,17,18,19,21 8,9,10,11,12,22 filtered_families_Caranginae_no.tsv
-perl anno.pl filtered_families_Caranginae_no.tsv > filtered_families_Caranginae_no_anno.tsv
+perl anno.pl filtered_families_Caranginae_no.tsv > filtered_families_Caranginae_no_anno.tsv # 8个
 ```
 
 ### 3. 一致性状的node同时跟祖先枝node相比
