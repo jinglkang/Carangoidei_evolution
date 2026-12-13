@@ -1388,4 +1388,208 @@ system("rm -rf $dir/");
 perl codeml_parallel.pl final_orth_input_paml.txt temp1 free-ratio spe.tree
 ```
 
+## 趋同位点分析
+```bash
+# 下载translateDna.pl: https://github.com/david-a-parry/translateDna/blob/master/translateDna.pl
+# (base) shichuang001@login01 二 11月 17 2026 20:50:25 ~/jlkang/Carangoidei_evolution/Revise/longest_pep/OrthoFinder/Results_Nov03/Orthogroups/paml_input
+sbatch Translate.sh
+perl Detect_Nons.pl 
+# 没有发现全部高扁鱼的趋同位点(这里严格要求三个谱系在同一个位点只能有一种氨基酸，而比较的谱系也只能有一种且不同的氨基酸。line 91: if $numb2==1 || $numb3==1)
+
+# 把要求放低，这三个谱系高扁鱼与其对比的谱系在同一位点拥有不同的氨基酸即可(去除line 91的限制条件: if $numb2==1 || $numb3==1)
+perl Detect_Nons.pl  > three_conserved_lineage.txt # 发现四个
+perl anno.pl three_conserved_lineage.txt > three_conserved_lineage_ano.txt
+
+# 现在可以单独一个一个谱系做
+# FG1: 加上限制条件(if $numb2==1 && $numb3==1)
+perl Detect_Nons_FG1.pl > FG1_conserved.txt # 2804个基因，太多了
+
+# FG2: 加上限制条件(if $numb2==1 && $numb3==1) # 3014个基因，更多了
+perl Detect_Nons_FG2.pl > FG2_conserved.txt
+
+# FG3: 加上限制条件(if $numb2==1 && $numb3==1) # 200个基因，好多了
+perl Detect_Nons_FG3.pl > FG3_conserved.txt
+
+# 要求基因同时都被三个谱系筛出
+perl extract_orth_conserve_three_LGs.pl > orth_conserve_three_LGs.txt # 102个基因同时在三个谱系都存在与其对比姐妹枝完全不同的氨基酸(可能是不同的位点)
+perl anno.pl orth_conserve_three_LGs.txt > orth_conserve_three_LGs_anno.txt
+```
+
+- **extract_orth_conserve_three_LGs.pl**
+```extract_orth_conserve_three_LGs.pl
+#!/usr/bin/perl
+use strict;
+use warnings;
+use Array::Utils qw(:all);
+
+my %hash;
+&make_hash("FG1_conserved.txt");
+&make_hash("FG2_conserved.txt");
+&make_hash("FG3_conserved.txt");
+
+foreach my $key (keys %hash) {
+    print "$key\t$hash{$key}\n" if $hash{$key}==3;
+}
+
+sub make_hash {
+    my ($file)=@_;
+    open FILE, $file or die "can not open $file\n";
+    while (<FILE>) {
+        chomp;
+        my @a=split;
+        $hash{$a[0]}++;
+    }
+}
+```
+
+- **Tranlate_nuc_pep.pl**
+```perl
+#!/usr/bin/perl
+use strict;
+use warnings;
+use Parallel::ForkManager;
+
+my $orth="final_orth_input_paml.txt";
+my @cmds;
+open ORTH, $orth or die "can not open $orth\n";
+while (<ORTH>) {
+	chomp;
+	my $orthdir=$_;
+	my $cmd="translateDna.pl -i $orthdir/final_alignment.fa > $orthdir/final_alignment_pep.fa";
+	push @cmds, $cmd;
+}
+
+my $manager = new Parallel::ForkManager(100);
+foreach my $cmd (@cmds) {
+	$manager->start and next;
+	system($cmd);
+	$manager->finish;
+}
+$manager -> wait_all_children;
+```
+
+- **Translate.sh**
+```bash
+#!/bin/bash
+#SBATCH -J Tranlate # 指定作业名
+#SBATCH -p base # 指定队列
+#SBATCH -N 1 # 请求节点数
+#SBATCH -n 100 # 请求核心数
+#SBATCH --gres=gpu:0 # 请求gpu数
+#SBATCH --mem=200G
+#SBATCH -o logs/%j.Tranlate # 标准输出文件
+#SBATCH -e logs/%j.Tranlate-error # 错误输出文件
+#SBATCH --mail-user=jinglkang@outlook.com
+
+perl Tranlate_nuc_pep.pl
+```
+
+- **Detect_Nons.pl**
+```perl
+#!/usr/bin/perl
+use strict;
+use warnings;
+use Array::Utils qw(:all);
+
+my $Torth="final_orth_input_paml.txt";
+open TORTH, $Torth or die "can not open $Torth:$!\n";
+while (<TORTH>) {
+	chomp;
+	my %seq;
+	my $name;
+	my $orth=$_;
+	my $fas="$orth/final_alignment_pep.fa";
+	open FAS, $fas or die "can not open $fas\n";
+	while (<FAS>) {
+        chomp;
+        if (/^>/) {
+                s/\>//;
+                $name=$_;
+        } else {
+                $seq{$name}.=$_;
+        }
+	}
+
+	my %cleaner=(
+        'Toxotes_jaculatrix'   => 1,
+        'Trachinotus_blochii'  => 1,
+        'Trachinotus_carolinus'=> 1,
+        'Trachinotus_anak'     => 1,
+        'Trachinotus_ovatus'   => 1,
+        'Caranx_heberi'        => 1,
+        'Caranx_ignobilis'     => 1,
+        'Caranx_sexfasciatus'  => 1,
+        'Caranx_crysos'        => 1,
+        'Alectis_indicus'      => 1,
+        'Parastromateus_niger' => 1
+    );
+
+	# compare the nonsynonymous position pep sequences one by one
+	my %hash1;
+	my @poss;
+	my @nocls=qw(Sphyraena_novaehollandiae Sphyraena_barracuda Xiphias_gladius Remorina_albescens Echeneis_naucrates Trachurus_japonicus Trachurus_trachurus Decapterus_maruadsi Decapterus_macrosoma Megalaspis_cordyla Elagatis_bipinnulata);
+	my @cleas=qw(Toxotes_jaculatrix Trachinotus_blochii Trachinotus_carolinus Trachinotus_anak Trachinotus_ovatus Caranx_heberi Caranx_ignobilis Caranx_sexfasciatus Caranx_crysos Alectis_indicus Parastromateus_niger);
+	my @aspes=qw(Danio_rerio Oryzias_latipes Gasterosteus_aculeatus Takifugu_rubripes Polydactylus_sextarius Xiphias_gladius Toxotes_jaculatrix Sphyraena_barracuda Sphyraena_novaehollandiae Lates_calcarifer Elagatis_bipinnulata Parastromateus_niger Caranx_equula Alectis_indicus Caranx_crysos Caranx_ignobilis Caranx_heberi Caranx_sexfasciatus Alepes_djedaba Megalaspis_cordyla Selaroides_leptolepis Decapterus_macrosoma Decapterus_maruadsi Trachurus_trachurus Trachurus_japonicus Echeneis_naucrates Remorina_albescens Trachinotus_ovatus Trachinotus_carolinus Trachinotus_blochii Trachinotus_anak);
+
+	&Build_pos_hash(\@aspes, \@cleas, \@nocls, \%hash1, \%seq, $orth);	
+}
+
+sub Build_pos_hash {
+    my ($grp, $cleas, $nocls, $hash, $seq, $orth)=@_;
+    my @grp=@{$grp};
+    my @cleas=@{$cleas};
+    my @nocls=@{$nocls};
+    my %hash1=%{$hash};
+    my %seq=%{$seq};
+    my $len;
+    foreach my $spe (@grp) {
+        my $seq=$seq{$spe};
+        $len=length($seq);
+        for (my $i = 0; $i < $len; $i++) {
+        	my $spepos=substr($seq,$i,1);
+        	$hash1{$spe}->{$i}=$spepos;
+        }
+    }
+
+    for (my $i = 0; $i < $len; $i++) {
+    	my (%hash2,%hash3);
+       	my $pos=$i;
+       	my $newp=$pos+1;
+       	my $info=$newp.":";
+       	foreach my $spe (@grp) {
+           	my $spepos=$hash1{$spe}->{$pos};
+           	$info.=$spe."($spepos);";
+       	}
+
+       	my (@cleas_pos, @nocls_pos);
+       	foreach my $spe (@cleas) {
+           	my $spepos=$hash1{$spe}->{$pos};
+           	$hash2{$spepos}++;
+           	push @cleas_pos, $spepos;
+       	}
+       	foreach my $spe (@nocls) {
+           	my $spepos=$hash1{$spe}->{$pos};
+           	$hash3{$spepos}++;
+           	push @nocls_pos, $spepos;
+       	}
+       	my @isect = intersect(@cleas_pos, @nocls_pos);
+       	my $numb2=keys %hash2;
+       	my $numb3=keys %hash3;
+       	unless (@isect) {
+           	print "$orth\t$numb2\t$numb3\t$info\n" if $numb2==1 || $numb3==1;
+       	}
+   	}
+}
+```
+
+
+
+
+
+
+
+
+
+
+
 
